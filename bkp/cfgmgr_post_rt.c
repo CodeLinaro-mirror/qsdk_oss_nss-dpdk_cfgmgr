@@ -32,22 +32,19 @@
 #include <linux/rcupdate.h>
 
 #include <net/netfilter/nf_conntrack.h>
-//#include <net/dsfield.h>
 
-#define	DEBUG_ERROR(fmt, info...)	printk(KERN_ERR fmt, ##info)
-#define	DEBUG_WARN(fmt, info...)	printk(KERN_WARNING fmt, ##info)
-#define	DEBUG_INFO(fmt, info...)	printk(KERN_INFO fmt, ##info)
-#define	DEBUG_TRACE(fmt, info...)	printk(KERN_DEBUG fmt, ##info)
-  
+#include "cfgmgr.h"
+
 static void pp_dpdk_nl_recv_msg(struct sk_buff *skb) {
 	struct nlmsghdr *nlh;
 	struct dst_entry *de;
 	struct sk_buff *skb_out;
-	struct pp_dpdk_rt_msg *pdrm;
-	struct pp_nlcmn *pn;
+	struct cfgmgr_rtmsg *pdrm;
+	struct cfgmgr_cmn_msg *pn;
 	int pid, ret;
+	struct cfgmgr_ctx *cm = &cm_ctx;
 
-	DEBUG_TRACE("Entering %s: %px sk %px %px nf %px %px\n", __FUNCTION__, skb,
+	cfgmgr_trace("Entering %s: %px sk %px %px nf %px %px\n", __FUNCTION__, skb,
 		init_net.rtnl, init_net.genl_sock, init_net.nfnl, init_net.nfnl_stash);
 
 	nlh = (struct nlmsghdr*)skb->data;
@@ -58,32 +55,32 @@ static void pp_dpdk_nl_recv_msg(struct sk_buff *skb) {
 
 	if (nlh->nlmsg_len > 2 * sizeof(*pdrm)) {
 		if (nlh->nlmsg_len < 263938)
-		DEBUG_WARN("%d bad msg %d %d opid %x\n", nlh->nlmsg_len,
-			pdrm->msg_id, pdrm->pnc.msg_type, pn->pid);
+		cfgmgr_warn("%d bad msg %d %d opid %x\n", nlh->nlmsg_len,
+			pdrm->msg_id, pdrm->ccm.msg_type, pn->pid);
 		return;
 	}
-	if (pdrm->pnc.version != PP_KNL_MESSAGE_VERSION) {
-		DEBUG_WARN("0x%x not DPD RT msg %d %d opid 0x%x pid 0x%x\n", pdrm->pnc.version,
-			pdrm->msg_id, pdrm->pnc.msg_type, pn->pid, pdrm->pnc.pid);
+	if (pdrm->ccm.version != CFGMGR_NL_MESSAGE_VERSION) {
+		cfgmgr_warn("0x%x not DPD RT msg %d %d opid 0x%x pid 0x%x\n", pdrm->ccm.version,
+			pdrm->msg_id, pdrm->ccm.msg_type, pn->pid, pdrm->ccm.pid);
 		return;
 	}
-	DEBUG_INFO("%x %x Netlink received msg len: %d\n", pid, pn->pid, nlh->nlmsg_len);
+	cfgmgr_info("%x %x Netlink received msg len: %d\n", pid, pn->pid, nlh->nlmsg_len);
 
-	skb_out = pp_nl_create_new_msg(pp_get_nl_family(), KNL_MSG_ACK, pn->pid);
+	skb_out = pp_nl_create_new_msg(cm->u2k_family, KNL_MSG_ACK, pn->pid);
 	if (!skb_out) {
 		DEBUG_ERROR("Failed to allocate new skb\n");
 		return;
 	}
-	DEBUG_TRACE("skb out data %px head %px tail %u\n", skb_out->data, skb_out->head, skb_out->tail);
+	cfgmgr_trace("skb out data %px head %px tail %u\n", skb_out->data, skb_out->head, skb_out->tail);
 
 	nlh = (struct nlmsghdr *)skb_tail_pointer(skb_out);
 	pdrm = genlmsg_data(nlmsg_data(nlh));
 
 	NETLINK_CB(skb_out).dst_group = 0; /* not in mcast group */
-	
+
 	de = skb_dst(skb);
 	if (de) {
-		DEBUG_TRACE("de %px dev %px %s\n", de, de->dev, de->dev->name);
+		cfgmgr_trace("de %px dev %px %s\n", de, de->dev, de->dev->name);
 		if (de->dev->name)
 			strlcpy(pdrm->devname, de->dev->name, sizeof(pdrm->devname));
 	} else {
@@ -98,7 +95,6 @@ static void pp_dpdk_nl_recv_msg(struct sk_buff *skb) {
 	}
 }
 
-
 /*
  * dpdk_ipv4_ip_process()
  *	Process IP datagram skb
@@ -107,35 +103,36 @@ static unsigned int dpdk_ipv4_ip_process(struct net_device *out_dev, struct net_
 				 struct sk_buff *skb, bool is_routed, bool is_l2_encap)
 {
 	struct in_ifaddr *ifa;
-	struct pp_dpdk_rt_msg	pdrm, *pdrmp;
+	struct cfgmgr_rtmsg	pdrm, *pdrmp;
 	struct tcphdr *th;
 	struct udphdr *uh;
 	char hdrbuf[128];
 	int hdr_len;
+	struct cfgmgr_ctx *cm = &cm_ctx;
 
-#ifdef	NEED_NF_CT
+#ifdef NEED_NF_CT
 	struct nf_conn *ct;
 	enum ip_conntrack_info ctinfo;
 
 #endif
 	struct iphdr *v4_hdr = skb_header_pointer(skb, 0, sizeof(*v4_hdr), hdrbuf);
 	if (!v4_hdr || v4_hdr->version != 4) {
-		DEBUG_TRACE("%px %px: skb: %px is NOT ipv4\n", v4_hdr, &hdrbuf, skb);
+		cfgmgr_trace("%px %px: skb: %px is NOT ipv4\n", v4_hdr, &hdrbuf, skb);
 		return NF_ACCEPT;
 	}
 #ifdef	NEED_NF_CT
 	ct = nf_ct_get(skb, &ctinfo);
 	if (ct) {
-		DEBUG_TRACE("ct %px\n", ct);
+		cfgmgr_trace("ct %px\n", ct);
 	}
 #endif
-	pdrm.pnc = *pp_get_userinfo();
-	pdrm.pnc.msg_type = KNL_K2U_ROUTING_INFO;
+	pdrm.ccm = *pp_get_userinfo();
+	pdrm.ccm.msg_type = KNL_K2U_ROUTING_INFO;
 
 	rcu_read_lock();
 	ifa = rcu_dereference(out_dev->ip_ptr->ifa_list);
 	pdrm.mask = ifa->ifa_mask;
-	DEBUG_INFO("address: (%pI4) %pI4, mask: %pI4\n", &v4_hdr->daddr, &ifa->ifa_address, &pdrm.mask);
+	cfgmgr_info("address: (%pI4) %pI4, mask: %pI4\n", &v4_hdr->daddr, &ifa->ifa_address, &pdrm.mask);
 	rcu_read_unlock();
 
 	pdrm.msg_id = KNL_K2U_ROUTING_INFO;
@@ -147,7 +144,7 @@ static unsigned int dpdk_ipv4_ip_process(struct net_device *out_dev, struct net_
 	switch ((pdrm.proto = v4_hdr->protocol)) {
 	case IPPROTO_IP:
 	case IPPROTO_ICMP:
-		DEBUG_INFO("raw IP protocol %d\n", pdrm.proto);
+		cfgmgr_info("raw IP protocol %d\n", pdrm.proto);
 		pdrm.sport = 0;
 		pdrm.dport = 0;
 		break;
@@ -162,19 +159,19 @@ static unsigned int dpdk_ipv4_ip_process(struct net_device *out_dev, struct net_
 		pdrm.dport = uh->dest;
 		break;
 	default:
-		DEBUG_WARN("non IP protocol %d\n", pdrm.proto);
-		hexdump(v4_hdr, 80);
+		cfgmgr_warn("non IP protocol %d\n", pdrm.proto);
+		cfgmgr_msgdump(v4_hdr, 80, 0);
 	}
 	strlcpy(pdrm.devname, out_dev->name, sizeof(pdrm.devname));
-	hexdump(&pdrm, sizeof(pdrm));
+	cfgmgr_msgdump(&pdrm, sizeof(pdrm), 0);
 
-	hdr_len = pp_nl_msg_to_user(pp_get_nl_family(), &pdrm.pnc, NULL);
+	hdr_len = pp_nl_msg_to_user(cm->family, &pdrm.ccm, NULL);
 	if (hdr_len < 0) {
 		DEBUG_ERROR("Error %d sending rt to user %px %d\n", hdr_len,
-			init_net.genl_sock, pdrmp->pnc.pid);
+			init_net.genl_sock, pdrmp->ccm.pid);
 	} else {
-		DEBUG_INFO("send message to user space %px %px mid 0x%x cmd 0x%x proto %d\n",
-			out_dev, in_dev, pdrm.msg_id, pdrm.pnc.msg_type, pdrm.proto);
+		cfgmgr_info("send message to user space %px %px mid 0x%x cmd 0x%x proto %d\n",
+			out_dev, in_dev, pdrm.msg_id, pdrm.ccm.msg_type, pdrm.proto);
 	}
 	return NF_ACCEPT;
 }
@@ -192,15 +189,15 @@ static unsigned int dpdk_ipv4_post_routing_hook(void *priv, struct sk_buff *skb,
 
 	struct dst_entry *de = skb_dst(skb);
 	if (de) {
-		DEBUG_TRACE("De %px Dev %px %s\n", de, de->dev, de->dev->name);
+		cfgmgr_trace("De %px Dev %px %s\n", de, de->dev, de->dev->name);
 	}
-	DEBUG_TRACE("%px: IPv4 CMN Routing: %s\n", out, out->name);
+	cfgmgr_trace("%px: IPv4 CMN Routing: %s\n", out, out->name);
 
 	/*
 	 * Don't process broadcast or multicast
 	 */
 	if (skb->pkt_type == PACKET_BROADCAST) {
-		DEBUG_TRACE("Broadcast, ignoring: %px\n", skb);
+		cfgmgr_trace("Broadcast, ignoring: %px\n", skb);
 		return NF_ACCEPT;
 	}
 
@@ -236,11 +233,11 @@ static unsigned int dpdk_ipv4_post_routing_hook(void *priv, struct sk_buff *skb,
 	 */
 	in = dev_get_by_index(&init_net, skb->skb_iif);
 	if (unlikely(!in)) {
-		DEBUG_TRACE("Locally sourced packets are not processed in DPDK.\n");
+		cfgmgr_trace("Locally sourced packets are not processed in DPDK.\n");
 		return NF_ACCEPT;
 	}
 
-	DEBUG_TRACE("CMN Post routing process skb %px, out: %px (%s), in: %px (%s)\n",
+	cfgmgr_trace("CMN Post routing process skb %px, out: %px (%s), in: %px (%s)\n",
 			skb, out, out->name, in, in->name);
 	ret = dpdk_ipv4_ip_process((struct net_device *)out, in, skb, true, false);
 	dev_put(in);
@@ -297,20 +294,20 @@ static unsigned int dpdk_ipv4_bridge_post_routing_hook(void *priv,
 	struct net_device *in;
 	unsigned int ret = NF_ACCEPT;
 
-	DEBUG_TRACE("%px: IPv4 CMN Bridge: %s\n", out, out->name);
+	cfgmgr_trace("%px: IPv4 CMN Bridge: %s\n", out, out->name);
 
 	/*
 	 * Check packet is an IP Ethernet packet
 	 */
 	skb_eth_hdr = eth_hdr(skb);
 	if (!skb_eth_hdr) {
-		DEBUG_TRACE("%px: Not Eth\n", skb);
+		cfgmgr_trace("%px: Not Eth\n", skb);
 		return NF_ACCEPT;
 	}
 	eth_type = ntohs(skb_eth_hdr->h_proto);
 	if (unlikely((eth_type != 0x0800) && (eth_type != ETH_P_PPP_SES))) {
 		pp_dpdk_nl_recv_msg(skb);	// testing
-		DEBUG_TRACE("%px: Not IP/PPPoE session: %d\n", skb, eth_type);
+		cfgmgr_trace("%px: Not IP/PPPoE session: %d\n", skb, eth_type);
 		return NF_ACCEPT;
 	}
 
@@ -337,7 +334,7 @@ static unsigned int dpdk_ipv4_bridge_post_routing_hook(void *priv,
 		/*
 		 * Case 1.
 		 */
-		DEBUG_TRACE("Local traffic: %px, ignoring traffic to bridge: %px (%s) \n", skb, bridge, bridge->name);
+		cfgmgr_trace("Local traffic: %px, ignoring traffic to bridge: %px (%s) \n", skb, bridge, bridge->name);
 		dev_put(bridge);
 		return NF_ACCEPT;
 	}
@@ -357,7 +354,7 @@ static unsigned int dpdk_ipv4_bridge_post_routing_hook(void *priv,
 	 */
 	in = br_port_dev_get(bridge, skb_eth_hdr->h_source, NULL, 0);
 	if (!in) {
-		DEBUG_TRACE("skb: %px, no in device for bridge: %px (%s)\n", skb, bridge, bridge->name);
+		cfgmgr_trace("skb: %px, no in device for bridge: %px (%s)\n", skb, bridge, bridge->name);
 		dev_put(bridge);
 		return NF_ACCEPT;
 	}
@@ -369,13 +366,13 @@ static unsigned int dpdk_ipv4_bridge_post_routing_hook(void *priv,
 	 */
 	if (in == out) {
 		if (!br_is_hairpin_enabled(in)) {
-			DEBUG_TRACE("skb: %px, bridge: %px (%s), ignoring"
+			cfgmgr_trace("skb: %px, bridge: %px (%s), ignoring"
 					"the packet, hairpin not enabled"
 					"on port %px (%s)\n", skb, bridge,
 					bridge->name, out, out->name);
 			goto skip_ipv4_bridge_flow;
 		}
-		DEBUG_TRACE("skb: %px, bridge: %px (%s), hairpin enabled on port"
+		cfgmgr_trace("skb: %px, bridge: %px (%s), hairpin enabled on port"
 				"%px (%s)\n", skb, bridge, bridge->name, out, out->name);
 	}
 
@@ -428,7 +425,7 @@ static int ipv4_hooked;
 int __net_init pp_dpdk_post_rt_init(struct net *net) {
 	int rc;
 
-	DEBUG_INFO("Entering: %s ipv4-hook %d\n",__FUNCTION__, ipv4_hooked);
+	cfgmgr_info("Entering: %s ipv4-hook %d\n",__FUNCTION__, ipv4_hooked);
 	if (ipv4_hooked++)
 		return -EBUSY;
 
@@ -451,7 +448,7 @@ int __net_init pp_dpdk_post_rt_init(struct net *net) {
 
 void __net_exit pp_dpdk_post_rt_exit(struct net *net) {
 
-	DEBUG_INFO("exiting pp_dpdk module %d\n", ipv4_hooked);
+	cfgmgr_info("exiting pp_dpdk module %d\n", ipv4_hooked);
 
 	if (ipv4_hooked) {
 		nf_unregister_net_hooks(net, dpdk_ipv4_netfilter_routing_hooks,

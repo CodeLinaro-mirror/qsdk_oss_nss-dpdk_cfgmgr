@@ -1,6 +1,8 @@
 #
 # Makefile for the config manager
 #
+ccflags-y := -I$(obj) -I$(obj)/..
+ccflags-y += -Wall -Werror
 
-obj-m := cm-knl.o
-#cm-knl-objs := cm_post_rt.o cm-knl.o
+obj-y += src/
+obj ?= .
