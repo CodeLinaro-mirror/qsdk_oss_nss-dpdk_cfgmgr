@@ -13,6 +13,17 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
- 
-#include "cfgmgr.h"
-#include "cfgmgr_test.h"
+
+/**
+ * @file cfgmgr_api_if.h
+ *	Config Manager definitions.
+ */
+
+#ifndef _CFGMGR_API_IF_
+#define _CFGMGR_API_IF_
+
+#include "cfgmgr_def.h"
+#include "cfgmgr_ecm.h"
+#include "cfgmgr_wlan.h"
+
+#endif /* _CFGMGR_API_IF_ */

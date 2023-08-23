@@ -33,7 +33,7 @@
 
 #include <net/netfilter/nf_conntrack.h>
 
-#include "cfgmgr.h"
+#include "cfgmgr_base.h"
 
 static void pp_dpdk_nl_recv_msg(struct sk_buff *skb) {
 	struct nlmsghdr *nlh;

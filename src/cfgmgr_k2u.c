@@ -14,16 +14,15 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-#include "cfgmgr.h"
+#include "cfgmgr_base.h"
 
 /*
  * cfgmgr_cmn_msg_init()
  *	Initialize common message.
  */
-void cfgmgr_cmn_msg_init(struct cfgmgr_cmn_msg *ccm, uint16_t version, uint16_t msg_len,
-			uint32_t msg_type, void *cb, void *cb_data)
+void cfgmgr_cmn_msg_init(struct cfgmgr_cmn_msg *ccm, uint16_t msg_len, uint32_t msg_type, void *cb, void *cb_data)
 {
-	ccm->version = version;
+	ccm->version = CFGMGR_NL_MESSAGE_VERSION;
 	ccm->msg_len = msg_len;
 	ccm->msg_type = msg_type;
 
@@ -44,9 +43,7 @@ static struct sk_buff *cfgmgr_k2u_create_new_msg(struct genl_family *family, uin
 	/*
 	 * Total size of the message and allocate new message.
 	 */
-	buf_len = family->hdrsize;
-	buf_len += nla_total_size(m_size);
-	buf_len = nla_total_size(buf_len);
+	buf_len = m_size + family->hdrsize;
 	skb = genlmsg_new(buf_len, GFP_ATOMIC);
 	if (!skb) {
 		cfgmgr_error("%s: unable to allocate notifier SKB\n", family->name);
@@ -75,18 +72,22 @@ static struct sk_buff *cfgmgr_k2u_create_new_msg(struct genl_family *family, uin
  * cfgmgr_k2u_msg_send()
  *	Send a multicast message.
  */
-int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, void *msg, uint32_t m_size)
+int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, struct cfgmgr_cmn_msg *cmn, uint32_t m_size)
 {
 	struct cfgmgr_ctx *cmc = &cmc_ctx;
-	struct cfgmgr_cmn_msg *cmn = (struct cfgmgr_cmn_msg *)msg;
 	struct sk_buff *skb;
 	void *msg_data = NULL;
 	int ret = 0;
 
-	skb = cfgmgr_k2u_create_new_msg(cmc->family, m_size, cmn->msg_type, info->pid);
+	if ((info->ifnum < CFGMGR_INTERFACE_CONFIG) || (info->ifnum >= CFGMGR_INTERFACE_MAX)) {
+		cfgmgr_error("%px: Invalid ifnum %u\n", cmc, info->ifnum);
+		return CFGMGR_STATUS_ERROR;
+	}
+
+	skb = cfgmgr_k2u_create_new_msg(cmc->family, m_size, info->ifnum, info->pid);
 	if (!skb) {
 		cfgmgr_error("%px: Unable to allocate buffer for sending from kernel to user\n", cmc);
-		return CFGMGR_RET_ERROR;
+		return CFGMGR_STATUS_ERROR;
 	}
 
 	msg_data = cfgmgr_get_data(skb);
@@ -95,7 +96,7 @@ int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, void *msg, uint32_t m_siz
 		goto err;
 	}
 
-	ret = nla_put(skb, cmn->msg_type, m_size, msg);
+	ret = nla_put_nohdr(skb, m_size, (void *)cmn);
 	if (ret < 0) {
 		cfgmgr_error("%px: Not able to add the attribute or type %d to NL message\n", cmc, cmn->msg_type);
 		goto err;
@@ -103,10 +104,8 @@ int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, void *msg, uint32_t m_siz
 
 	genlmsg_end(skb, msg_data);
 
-	cfgmgr_trace("%u\n", info->pid);
-
-	cfgmgr_trace("%px: Sending message with skb %px, length %d\n", cmc, skb, m_size);
-	cfgmgr_msgdump(skb->data, GENL_HDRLEN + NLMSG_HDRLEN + m_size, 1, false);
+	cfgmgr_trace("%px: Sending message with skb %px, length %d, pid %d, ifnum %d\n", cmc, skb, m_size, info->pid, info->ifnum);
+	cfgmgr_msgdump(skb->data, GENL_HDRLEN + NLMSG_HDRLEN + m_size, 1, true);
 
 	if (info->flags & CFGMGR_K2U_SEND_INFO_RESPONSE) {
 		struct net *net = (struct net *)info->resp_sock_data;
@@ -128,33 +127,33 @@ int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, void *msg, uint32_t m_siz
 		}
 	}
 
-	return CFGMGR_RET_SUCCESS;
+	return CFGMGR_STATUS_SUCCESS;
 
 err:
 	nlmsg_free(skb);
-	return CFGMGR_RET_ERROR;
+	return CFGMGR_STATUS_ERROR;
 }
 
-/*
- * cfgmgr_k2u_send_ack()
- *	allocate netlink skb and send ACK to user space NULL ack means failure.
- */
-int cfgmgr_k2u_send_ack(struct cfgmgr_cmn_msg *cm_cmn, char *ackmsg, int ack)
-{
-	struct cfgmgr_ctx *cmc = &cmc_ctx;
-	struct cfgmgr_cmn_msg *pcm;
-	struct sk_buff *skb;
+// /*
+//  * cfgmgr_k2u_send_ack()
+//  *	allocate netlink skb and send ACK to user space NULL ack means failure.
+//  */
+// int cfgmgr_k2u_send_ack(struct cfgmgr_cmn_msg *cm_cmn, char *ackmsg, int ack)
+// {
+// 	struct cfgmgr_ctx *cmc = &cmc_ctx;
+// 	struct cfgmgr_cmn_msg *pcm;
+// 	struct sk_buff *skb;
 
-	cm_cmn->msg_type = CFGMGR_K2U_MSG_TYPE_ACK;
-	skb = cfgmgr_k2u_create_new_msg(cmc->family, 0, CFGMGR_K2U_MSG_TYPE_ACK, cm_cmn->pid);
-	if (!skb) {
-		cfgmgr_error("OOM ack2usr\n");
-		return -ENOMEM;
-	}
+// 	cm_cmn->msg_type = CFGMGR_K2U_MSG_TYPE_ACK;
+// 	skb = cfgmgr_k2u_create_new_msg(cmc->family, 0, CFGMGR_K2U_MSG_TYPE_ACK, cm_cmn->pid);
+// 	if (!skb) {
+// 		cfgmgr_error("OOM ack2usr\n");
+// 		return -ENOMEM;
+// 	}
 
-	genlmsg_end(skb, pcm);
+// 	genlmsg_end(skb, pcm);
 
-	// Should be unicast.
-	return genlmsg_multicast(cmc->family, skb, pcm->pid, 0, GFP_ATOMIC);
-	// return genlmsg_unicast(pcm->net, skb, pcm->pid);
-}
+// 	// Should be unicast.
+// 	return genlmsg_multicast(cmc->family, skb, pcm->pid, 0, GFP_ATOMIC);
+// 	// return genlmsg_unicast(pcm->net, skb, pcm->pid);
+// }

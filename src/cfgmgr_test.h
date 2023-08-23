@@ -27,15 +27,22 @@
 #define CFGMGR_RAND_ID_3	0x1357
 
 /*
+ * cfgmgr_test_msg_type
+ *	Message types for test communication.
+ */
+enum cfgmgr_test_msg_type {
+	CFGMGR_TEST_MSG_TYPE_SIMPLE,
+	CFGMGR_TEST_MSG_TYPE_LOOPBACK,
+	CFGMGR_TEST_MSG_TYPE_MAX,		/* Maximum number of test messages */
+};
+
+/*
  * cfgmgr_test_msg
  *	Test DPDK Message format.
  */
 struct cfgmgr_test_msg {
-	struct cfgmgr_cmn_msg ccm;
+	struct cfgmgr_cmn_msg cmn_msg;
 	uint32_t rnd_id_1;	/* Temp */
 	uint32_t rnd_id_2;	/* Temp */
 	uint32_t rnd_id_3;	/* Temp */
 } __attribute__ ((aligned(sizeof(void*))));
-
-extern cfgmgr_ret_t cfgmgr_send_test_msg(struct cfgmgr_send_info *info);
-extern cfgmgr_ret_t cfgmgr_send_test_loopback_msg(struct cfgmgr_send_info *info);
