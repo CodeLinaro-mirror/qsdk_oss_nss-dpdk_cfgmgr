@@ -88,7 +88,7 @@ extern struct cfgmgr_ctx cmc_ctx;
 enum cfgmgr_interface {
 	CFGMGR_INTERFACE_CONFIG = 17,		/* Messages destined for local interface */
 	CFGMGR_INTERFACE_ECM,			/* ECM module hooking into the cfgmgr interface */
-	CFGMGR_INTERFACE_WIFI,			/* WIFI module hooking into the cfgmgr interface */
+	CFGMGR_INTERFACE_WLAN,			/* WIFI module hooking into the cfgmgr interface */
 	CFGMGR_INTERFACE_TUNNEL,
 	CFGMGR_INTERFACE_TEST,			/* Test interface to verify test messages */
 	CFGMGR_INTERFACE_MAX,

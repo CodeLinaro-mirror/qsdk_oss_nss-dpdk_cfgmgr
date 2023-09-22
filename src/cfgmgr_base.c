@@ -250,7 +250,7 @@ static struct genl_ops cfgmgr_base_rx_nl_ops[] = {
 	},
 
 	{
-		.cmd = CFGMGR_INTERFACE_WIFI,
+		.cmd = CFGMGR_INTERFACE_WLAN,
 		.doit = cfgmgr_base_ops_default,
 	},
 
@@ -356,7 +356,7 @@ static int __init cfgmgr_base_init(void)
 	/*
 	 * Register WIFI interface.
 	 */
-	cfgmgr_wlan_init(cmc, CFGMGR_INTERFACE_WIFI);
+	cfgmgr_wlan_init(cmc, CFGMGR_INTERFACE_WLAN);
 
 	/*
 	 *
