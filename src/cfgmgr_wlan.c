@@ -36,11 +36,6 @@ static int cfgmgr_wlan_doit_handler(struct sk_buff *skb,
 		cfgmgr_error("%px: NULL cmn header! abort\n", cmc);
 		return -EINVAL;
 	}
-	if (cmn->msg_type != CFGMGR_INTERFACE_WLAN) {
-		cfgmgr_error("%px: Invalid msg_type:%u\n",
-				cmc, cmn->msg_type);
-		return -EINVAL;
-	}
 
 	/*
 	 * Deliver the msg to wlan driver.
@@ -65,12 +60,12 @@ static int cfgmgr_wlan_doit_handler(struct sk_buff *skb,
  *	Send a wlan driver msg to the userspace.
  */
 cfgmgr_status_t cfgmgr_wlan_send_msg(struct cfgmgr_cmn_msg *cmn,
-					uint32_t msg_len)
+				     uint32_t msg_len, uint32_t msg_type)
 {
-	struct cfgmgr_send_info send_info;
+	struct cfgmgr_send_info send_info = {0};
 	int status;
 
-	cfgmgr_cmn_msg_init(cmn, msg_len, CFGMGR_INTERFACE_WLAN, NULL, NULL);
+	cfgmgr_cmn_msg_init(cmn, msg_len, msg_type, NULL, NULL);
 
 	/*
 	* TODO: cfgmgr doesn't have support to send unicast resposne now, once

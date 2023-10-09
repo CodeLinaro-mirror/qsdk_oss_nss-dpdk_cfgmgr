@@ -28,14 +28,16 @@
 #define DPDK_MAX_TCL_DATA_RINGS 5
 
 /*
- *  dpdk_wlan_cmd_types,
- *  Cmds are sent from wlan pmd running in user land to wlan driver
- *  running in kernel.
+ * enum dpdk_wlan_cmd_types: Commands sent from wlan pmd to wlan driver
+ * @DPDK_WLAN_CMD_TYPE_INVALID: Invalid command type
+ * @DPDK_WLAN_CMD_TYPE_SOC_INFO: Command to get soc info
+ * @DPDK_WLAN_CMD_TYPE_VDEV_INFO: Command to get vdev info
+ * @DPDK_WLAN_CMD_TYPE_PEER_INFO: Command to get peer info
+ * @DPDK_WLAN_CMD_TYPE_MAX: Max command type
  */
 enum dpdk_wlan_cmd_types {
 	DPDK_WLAN_CMD_TYPE_INVALID,
 	DPDK_WLAN_CMD_TYPE_SOC_INFO,
-	DPDK_WLAN_CMD_TYPE_PDEV_INFO,
 	DPDK_WLAN_CMD_TYPE_VDEV_INFO,
 	DPDK_WLAN_CMD_TYPE_PEER_INFO,
 
@@ -44,13 +46,22 @@ enum dpdk_wlan_cmd_types {
 };
 
 /*
- *  dpdk_wlan_event_types,
- *  Events are sent from wlan driver running in kernel to wlan pmd.
+ * enum dpdk_wlan_event_types: Events sent from wlan driver to wlan pmd
+ * @DPDK_WLAN_EVT_TYPE_INVALID: Invalid event type
+ * @DPDK_WLAN_EVT_TYPE_SOC_INFO: Event to send soc info
+ * @DPDK_WLAN_EVT_TYPE_VDEV_INFO: Event to send vdev info
+ * @DPDK_WLAN_EVT_TYPE_PEER_INFO: Event to sent peer info
+ * @DPDK_WLAN_EVT_TYPE_VDEV_CREATE: Event to send vdev info on vdev create
+ * @DPDK_WLAN_EVT_TYPE_VDEV_DELETE: Event to send vdev info vdev delete
+ * @DPDK_WLAN_EVT_TYPE_VDEV_UP: Event to send vdev up notification
+ * @DPDK_WLAN_EVT_TYPE_VDEV_DOWN: Event to send vdev down notification
+ * @DPDK_WLAN_EVT_TYPE_PEER_CREATE: Event to send peer info on peer create
+ * @DPDK_WLAN_EVT_TYPE_PEER_DELETE: Event to send peer info on peer delete
+ * @DPDK_WLAN_EVT_TYPE_MAX: Max event type
  */
 enum dpdk_wlan_event_types {
 	DPDK_WLAN_EVT_TYPE_INVALID,
 	DPDK_WLAN_EVT_TYPE_SOC_INFO,
-	DPDK_WLAN_EVT_TYPE_PDEV_INFO,
 	DPDK_WLAN_EVT_TYPE_VDEV_INFO,
 	DPDK_WLAN_EVT_TYPE_PEER_INFO,
 	DPDK_WLAN_EVT_TYPE_VDEV_CREATE,
@@ -64,6 +75,18 @@ enum dpdk_wlan_event_types {
 	DPDK_WLAN_EVT_TYPE_MAX
 };
 
+/*
+ * enum dpdk_wlan_op_mode: Wlan opmodes
+ * @dpdk_wlan_op_mode_unknown: Opmode unknown
+ * @dpdk_wlan_op_mode_ap: Opmode AP
+ * @dpdk_wlan_op_mode_ibss: Opmode IBSS
+ * @dpdk_wlan_op_mode_sta: Opmode STA
+ * @dpdk_wlan_op_mode_monitor: Opmode Monitor
+ * @dpdk_wlan_op_mode_ocb: Opmode OCB
+ * @dpdk_wlan_op_mode_ndi: Opmode NDI
+ *
+ * Note: Keeping it in alignment with wlan driver opmodes enum
+ */ 
 enum dpdk_wlan_op_mode {
 	dpdk_wlan_op_mode_unknown,
 	dpdk_wlan_op_mode_ap,
@@ -75,62 +98,98 @@ enum dpdk_wlan_op_mode {
 };
 
 /*
- *  dpdk_wlan_soc_info_cmd
- *  Sent by wlan pmd to receive a wlan soc specific info
+ * struct dpdk_wlan_soc_info_cmd: Sent by wlan pmd to receive a wlan soc
+ * specific info
+ * @cmn: common message header
+ * @soc_id: soc id of soc
  */
 struct dpdk_wlan_soc_info_cmd {
 	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
 	uint8_t soc_id;
-} __aligned(sizeof(void *));
+};
 
 /*
- *  dpdk_wlan_pdev_info_cmd
- *  Sent by wlan pmd to receive a radio(in an soc) specific info
- */
-struct dpdk_wlan_pdev_info_cmd {
-	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
-	uint8_t soc_id;
-} __aligned(sizeof(void *));
-
-/*
- *  dpdk_wlan_vdev_info_cmd
- *  Sent by wlan pmd to receive a wlan vdev(in an soc) specific info
+ * struct dpdk_wlan_vdev_info_cmd: Sent by wlan pmd to receive wlan vdevs(in an
+ * soc) specific info
+ * @cmn: common message header
+ * @soc_id: soc id of soc
  */
 struct dpdk_wlan_vdev_info_cmd {
 	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
 	uint8_t soc_id;
-} __aligned(sizeof(void *));
+};
 
 /*
- *  dpdk_wlan_vdev_info_cmd
- *  Sent by wlan pmd to receive a wlan peer(connected to a given wlan vdev in
- *  an soc) specific info
+ * struct dpdk_wlan_peer_info_cmd: Sent by wlan pmd to receive wlan peers(in an
+ * soc) specific info
+ * @cmn: common message header
+ * @soc_id: soc id of soc
  */
 struct dpdk_wlan_peer_info_cmd {
 	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
 	uint8_t soc_id;
-} __aligned(sizeof(void *));
+};
 
 /*
- *  ring_hp_tp_offset
- *  a SRNG head pointer and tail pointer offset in pcie reg. space
+ * struct ring_hp_tp_offset: SRNG head pointer and tail pointer offset in
+ * pcie reg. space
+ * @hp_addr_offset: head pointer offset
+ * @tp_addr_offset: tail pointer offset
  */
 struct ring_hp_tp_offset {
-	uint32_t hp_addr;
-	uint32_t tp_addr;
-} __aligned(sizeof(void *));
+	uint32_t hp_addr_offset;
+	uint32_t tp_addr_offset;
+};
 
 /*
- *  dpdk_wlan_soc_info_event
- *  Sent by wlan driver in response to a soc info cmd.
+ * struct dpdk_wlan_pdev_info: Pdev info
+ * @pdev_id: pdev id
+ * @lmac_id: lmac id
+ * @vdev count: no. of vdevs in the pdev
+ * @tx_descs_max: max tx descriptots
+ * @rx_decap_mode: rx decap mode
+ * @num_tx_allowed: num tx allowed
+ * @num_reg_tx_allowed: num regular tx allowed
+ * @num_tx_spl_allowed: num of spcl tx frames allowed
+ */
+struct dpdk_wlan_pdev_info {
+	uint8_t pdev_id;
+	uint8_t lmac_id;
+	uint8_t vdev_count;
+	int32_t tx_descs_max;
+	uint32_t rx_decap_mode;
+	uint32_t num_tx_allowed;
+	uint32_t num_reg_tx_allowed;
+	uint32_t num_tx_spl_allowed;
+};
+
+/*
+ * struct dpdk_wlan_soc_info_event: Sent by wlan driver in response to a soc
+ * info cmd
+ * @cmn: command message header
+ * @soc_id: soc id
+ * @pdev_count: no. of pdevs in soc
+ * @vdev_count: no. of vdevs in soc
+ * @max_peers: max no. of peers supported
+ * @max_peer_id: max peer id supported
+ * @num_tx_comp_rings: no. of tx completion rings
+ * @num_tcl_data_rings: no. of tcl data rings
+ * @num_reo_dest_rings: no. of reo destination rings
+ * @total_link_descs: total no. of link descriptots
+ * @num_tx_allowed: num tx allowed
+ * @num_reg_tx_allowed: num regular tx allowed
+ * @num_tx_spl_allowed: num spcl tx allowed
+ * @tcl_data_rings: tcl ring hp/tp offset info
+ * @tx_comp_ring: tx comp ring hp/tp offset info
+ * @reo_dest_ring: reo dest ring hp/tp offset info
+ * @rx_refill_buf_ring: rx refill ring hp/tp offset info
+ * @reo_exception_ring: reo exception ring hp/tp offset info
+ * @rx_rel_ring: rx release ring hp/tp offset info
+ * @reo_reinject_ring: reo reinject ring hp/tp offset info
+ * @pdev_info: per pdev info
  */
 struct dpdk_wlan_soc_info_event {
 	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
 	uint8_t soc_id;
 	uint8_t pdev_count;
 	uint16_t vdev_count;
@@ -150,34 +209,20 @@ struct dpdk_wlan_soc_info_event {
 	struct ring_hp_tp_offset reo_exception_ring;
 	struct ring_hp_tp_offset rx_rel_ring;
 	struct ring_hp_tp_offset reo_reinject_ring;
-} __aligned(sizeof(void *));
-
-/*
- *  dpdk_wlan_pdev_info_event
- *  Sent by wlan driver in response to a pdev info cmd.
- */
-struct dpdk_wlan_pdev_info {
-	uint8_t pdev_id;
-	uint8_t lmac_id;
-	uint8_t vdev_count;
-	int32_t tx_descs_max;
-	uint32_t rx_decap_mode;
-	uint32_t num_tx_allowed;
-	uint32_t num_reg_tx_allowed;
-	uint32_t num_tx_spl_allowed;
-} __aligned(sizeof(void *));
-
-struct dpdk_wlan_pdev_info_event {
-	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
-	uint8_t soc_id;
-	uint8_t pdev_count;
 	struct dpdk_wlan_pdev_info pdev_info[];
-} __aligned(sizeof(void *));
+};
 
 /*
- *  dpdk_wlan_vdev_info_event
- *  Sent by wlan driver in response to a vdev info cmd.
+ * struct dpdk_wlan_vdev_info: Vdev info
+ * @vdev_id: vdev id
+ * @pdev_id: pdev id
+ * @lmac_id: lmac id
+ * @bank_id: bank id
+ * @opmode: vdev opmode
+ * @mac_addr: vdev mac address
+ * @ifindex: if index of vdev
+ * @mesh_vdev: Indicate if vdev is mesh vdev
+ * @num_peers: number of peers
  */
 struct dpdk_wlan_vdev_info {
 	uint8_t vdev_id;
@@ -185,40 +230,133 @@ struct dpdk_wlan_vdev_info {
 	uint8_t lmac_id;
 	uint8_t bank_id;
 	uint8_t opmode;
-	uint8_t mac_addr[6];
+	uint8_t mac_addr[MAC_ADDR_SIZE];
+	int ifindex;
 	uint32_t mesh_vdev;
 	uint32_t num_peers;
-	uint16_t bss_ast_hash;
-	uint16_t bss_ast_idx;
 };
 
+/*
+ * struct dpdk_wlan_vdev_info_event: Sent by wlan driver in response to a vdev
+ * info cmd
+ * @cmn: common message header
+ * @soc_id: soc id
+ * @vdev_count: no. of vdevs in soc
+ * @vdev_info: per vdev info
+ */
 struct dpdk_wlan_vdev_info_event {
 	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
 	uint8_t soc_id;
 	uint8_t vdev_count;
 	struct dpdk_wlan_vdev_info vdev_info[];
-} __aligned(sizeof(void *));
+};
 
 /*
- *  dpdk_wlan_peer_info_event
- *  Sent by wlan driver in response to a peer info cmd.
+ * struct dpdk_wlan_peer_info: Peer info
+ * @peer_id: peer id
+ * @vdev_id: vdev id
+ * @soc_id: soc id
+ * @mac_addr: mac address of peer
+ * @ast_idx: ast index of peer
+ * @ast_hash: ast hash of peer
  */
 struct dpdk_wlan_peer_info {
 	uint16_t peer_id;
 	uint8_t vdev_id;
 	uint8_t soc_id;
-	uint8_t mac_addr[8];
+	uint8_t mac_addr[MAC_ADDR_SIZE];
 	uint16_t ast_idx;
 	uint16_t ast_hash;
-} __aligned(sizeof(void *));
+};
 
+/*
+ * struct dpdk_wlan_peer_info_event: Sent by wlan driver in response to a peer
+ * info cmd
+ * @cmn: common message header
+ * @more_msg: flag to indiate if all peer info is sent or pending
+ * @soc_id: soc id
+ * @peer_info: per peer info
+ */
 struct dpdk_wlan_peer_info_event {
 	struct cfgmgr_cmn_msg cmn;
-	uint32_t msg_type;
 	bool more_msg;
 	uint8_t soc_id;
 	struct dpdk_wlan_peer_info peer_info[];
-} __aligned(sizeof(void *));
+};
 
+/*
+ * struct dpdk_wlan_vdev_create_info: Sent by wlan driver for vdev creation
+ * @cmn: common message header
+ * @vdev_id: vdev id
+ * @pdev_id: pdev id
+ * @lmac_id: lmac id
+ * @bank_id: bank id
+ * @soc_id: soc id
+ * @opmode: vdev opmode
+ * @mac_addr: vdev mac address
+ * @ifindex: if index of vdev
+ * @mesh_vdev: Indicate if vdev is mesh vdev
+ */
+struct dpdk_wlan_vdev_create_info {
+	struct cfgmgr_cmn_msg cmn;
+	uint8_t vdev_id;
+	uint8_t pdev_id;
+	uint8_t lmac_id;
+	uint8_t bank_id;
+	uint8_t soc_id;
+	uint8_t opmode;
+	uint8_t mac_addr[MAC_ADDR_SIZE];
+	int ifindex;
+	uint32_t mesh_vdev;
+};
+
+/*
+ * struct dpdk_wlan_vdev_delete_info: Sent by wlan driver for vdev deletion
+ * @cmn: common message header
+ * @vdev_id: vdev id
+ * @soc_id: soc id
+ * @mac_addr: vdev mac address
+ */
+struct dpdk_wlan_vdev_delete_info {
+	struct cfgmgr_cmn_msg cmn;
+	uint8_t vdev_id;
+	uint8_t soc_id;
+	uint8_t mac_addr[MAC_ADDR_SIZE];
+};
+
+/*
+ * struct dpdk_wlan_peer_create_info: Sent by wlan driver for peer creation
+ * @cmn: common message header
+ * @peer_id: peer id
+ * @vdev_id: vdev id
+ * @soc_id: soc id
+ * @mac_addr: peer mac address
+ * @ast_idx: ast index of peer
+ * @ast_hash: ast hash of peer
+ */
+struct dpdk_wlan_peer_create_info {
+	struct cfgmgr_cmn_msg cmn;
+	uint16_t peer_id;
+	uint8_t vdev_id;
+	uint8_t soc_id;
+	uint8_t mac_addr[MAC_ADDR_SIZE];
+	uint16_t ast_idx;
+	uint16_t ast_hash;
+};
+
+/*
+ * struct dpdk_wlan_peer_delete_info: Sent by wlan driver for peer deletion
+ * @cmn: common message header
+ * @peer_id: peer id
+ * @vdev_id: vdev id
+ * @soc_id: soc id
+ * @mac_addr: peer mac address
+ */
+struct dpdk_wlan_peer_delete_info {
+	struct cfgmgr_cmn_msg cmn;
+	uint16_t peer_id;
+	uint8_t vdev_id;
+	uint8_t soc_id;
+	uint8_t mac_addr[MAC_ADDR_SIZE];
+};
 #endif /* _DPDK_WLAN_MSG_TYPES_H_ */

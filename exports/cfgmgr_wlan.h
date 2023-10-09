@@ -27,7 +27,7 @@
  * We will control everything inside here.
  */
 extern cfgmgr_status_t cfgmgr_wlan_send_msg(struct cfgmgr_cmn_msg *cmn,
-						uint32_t msg_len);
+					    uint32_t msg_len, uint32_t msg_type);
 
 /*
  * wifi driver callback registration

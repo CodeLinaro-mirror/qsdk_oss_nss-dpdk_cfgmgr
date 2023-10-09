@@ -23,6 +23,7 @@
 #define _CFGMGR_DEF_H_
 
 struct cfgmgr_ctx;
+#define MAC_ADDR_SIZE 6
 
 /**
  * Real pointer size of the system.
