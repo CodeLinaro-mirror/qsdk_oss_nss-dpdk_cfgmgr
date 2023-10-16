@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
@@ -72,5 +72,6 @@ struct cfgmgr_cmn_msg {
  *	Config manager rx handler callback type.
  */
 typedef int (*cfgmgr_msg_cb_type_t)(struct cfgmgr_cmn_msg *cm, void *cb_data);
+extern void cfgmgr_cmn_msg_init(struct cfgmgr_cmn_msg *ccm, uint16_t msg_len, uint32_t msg_type, void *cb, void *cb_data);
 
 #endif /* _CFGMGR_DEF_H_ */
