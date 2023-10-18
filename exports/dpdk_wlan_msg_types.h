@@ -86,7 +86,7 @@ enum dpdk_wlan_event_types {
  * @dpdk_wlan_op_mode_ndi: Opmode NDI
  *
  * Note: Keeping it in alignment with wlan driver opmodes enum
- */ 
+ */
 enum dpdk_wlan_op_mode {
 	dpdk_wlan_op_mode_unknown,
 	dpdk_wlan_op_mode_ap,
@@ -219,10 +219,14 @@ struct dpdk_wlan_soc_info_event {
  * @lmac_id: lmac id
  * @bank_id: bank id
  * @opmode: vdev opmode
- * @mac_addr: vdev mac address
- * @ifindex: if index of vdev
+ * @tx_encap_type:  Tx encapsulation type for this VAP
+ * @rx_decap_type: Rx Decapsulation type for this VAP
+ * @sec_type: security type information for this VAP
  * @mesh_vdev: Indicate if vdev is mesh vdev
+ * @ifindex: if index of vdev
+ * @mac_addr: vdev mac address
  * @num_peers: number of peers
+ * @ap_bridge_enabled: ap bridge status
  */
 struct dpdk_wlan_vdev_info {
 	uint8_t vdev_id;
@@ -230,10 +234,14 @@ struct dpdk_wlan_vdev_info {
 	uint8_t lmac_id;
 	uint8_t bank_id;
 	uint8_t opmode;
-	uint8_t mac_addr[MAC_ADDR_SIZE];
-	int ifindex;
+	uint8_t tx_encap_type;
+	uint8_t rx_decap_type;
+	uint8_t sec_type;
 	uint32_t mesh_vdev;
-	uint32_t num_peers;
+	int32_t ifindex;
+	uint8_t mac_addr[MAC_ADDR_SIZE];
+	uint16_t num_peers;
+	bool ap_bridge_enabled;
 };
 
 /*
@@ -275,12 +283,14 @@ struct dpdk_wlan_peer_info {
  * @cmn: common message header
  * @more_msg: flag to indiate if all peer info is sent or pending
  * @soc_id: soc id
+ * @peer_count: how many peers data available in this msg
  * @peer_info: per peer info
  */
 struct dpdk_wlan_peer_info_event {
 	struct cfgmgr_cmn_msg cmn;
 	bool more_msg;
 	uint8_t soc_id;
+	uint16_t peer_count;
 	struct dpdk_wlan_peer_info peer_info[];
 };
 
