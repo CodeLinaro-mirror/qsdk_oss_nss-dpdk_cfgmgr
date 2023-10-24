@@ -79,7 +79,7 @@ int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, struct cfgmgr_cmn_msg *cm
 	void *msg_data = NULL;
 	int ret = 0;
 
-	if ((info->ifnum < CFGMGR_INTERFACE_CONFIG) || (info->ifnum >= CFGMGR_INTERFACE_MAX)) {
+	if ((info->ifnum < CFGMGR_INTERFACE_CORE) || (info->ifnum >= CFGMGR_INTERFACE_MAX)) {
 		cfgmgr_error("%px: Invalid ifnum %u\n", cmc, info->ifnum);
 		return CFGMGR_STATUS_ERROR;
 	}
@@ -105,7 +105,7 @@ int cfgmgr_k2u_msg_send(struct cfgmgr_send_info *info, struct cfgmgr_cmn_msg *cm
 	genlmsg_end(skb, msg_data);
 
 	cfgmgr_trace("%px: Sending message with skb %px, length %d, pid %d, ifnum %d\n", cmc, skb, m_size, info->pid, info->ifnum);
-	cfgmgr_msgdump(skb->data, GENL_HDRLEN + NLMSG_HDRLEN + m_size, 1, true);
+	cfgmgr_msgdump(skb->data, GENL_HDRLEN + NLMSG_HDRLEN + m_size, false, false);
 
 	if (info->flags & CFGMGR_K2U_SEND_INFO_RESPONSE) {
 		struct net *net = (struct net *)info->resp_sock_data;

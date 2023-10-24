@@ -21,6 +21,17 @@
 #include <linux/if.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
+#include <linux/ip.h>
+#include <linux/tcp.h>
+#include <linux/udp.h>
+#include <linux/skbuff.h>
+#include <linux/inetdevice.h>
+#include <linux/netfilter_ipv4.h>
+#include <linux/netfilter_bridge.h>
+#include <linux/if_bridge.h>
+#include <linux/rcupdate.h>
+
+#include <net/netfilter/nf_conntrack.h>
 
 #include <cfgmgr_api_if.h>
 #include "cfgmgr_k2u.h"
@@ -32,7 +43,8 @@
 
 extern struct cfgmgr_ctx cmc_ctx;
 
-#define CFGMGR_FLAG_DPFE_ACTIVE		0x00000001
+#define CFGMGR_FLAG_DPFE_ACTIVE			0x00000001
+#define CFGMGR_FLAG_POST_ROUTE_ENABLED		0x00000002
 
 /*
  * If dynamic debug is enabled, use pr_debug.
@@ -86,7 +98,7 @@ extern struct cfgmgr_ctx cmc_ctx;
  *	Interface is used to receive messages from the socket registered directly
  */
 enum cfgmgr_interface {
-	CFGMGR_INTERFACE_CONFIG = 17,		/* Messages destined for local interface */
+	CFGMGR_INTERFACE_CORE = 17,		/* Messages destined for local interface */
 	CFGMGR_INTERFACE_ECM,			/* ECM module hooking into the cfgmgr interface */
 	CFGMGR_INTERFACE_WLAN,			/* WIFI module hooking into the cfgmgr interface */
 	CFGMGR_INTERFACE_TUNNEL,
@@ -109,6 +121,18 @@ struct cfgmgr_msg_cb_list {
 	void *cb_data;				/* Callback's registered data */
 };
 
+#define CFGMGR_PORT_CNT	6
+
+/*
+ * cfgmgr_interface_data
+ *	Interface data in cfgmgr coming from DPFE client.
+ */
+struct cfgmgr_interface_data {
+	uint8_t port;
+	uint8_t interface_num;
+	struct net_device *netdev;
+};
+
 /*
  * cfgmgr_ctx
  *	Main structure for config manager
@@ -116,9 +140,12 @@ struct cfgmgr_msg_cb_list {
 struct cfgmgr_ctx {
 	struct genl_family *family;		/* May be different families */
 	struct ctl_table_header *cmc_header;	/* Sysctl */
+	struct net *net;			/* socket info, used by kernel */
 	uint32_t flags;				/* Config Manager flags */
 
-	struct cfgmgr_msg_cb_list msg_cb_list[CFGMGR_INTERFACE_MAX - CFGMGR_INTERFACE_CONFIG];
+	struct cfgmgr_msg_cb_list msg_cb_list[CFGMGR_INTERFACE_MAX - CFGMGR_INTERFACE_CORE];
+
+	struct cfgmgr_interface_data intf_data[CFGMGR_PORT_CNT];	/* Mapping of the netdevice and the DPFE interface numbers */
 };
 
 /*
@@ -126,7 +153,7 @@ struct cfgmgr_ctx {
  */
 static uint32_t cfgmgr_base_get_idx_from_ifnum(uint32_t ifnum)
 {
-	return (ifnum - CFGMGR_INTERFACE_CONFIG);
+	return (ifnum - CFGMGR_INTERFACE_CORE);
 }
 
 /*
@@ -165,6 +192,51 @@ static inline void *cfgmgr_get_data(struct sk_buff *skb)
 	return genlmsg_data(NLMSG_DATA(skb->data));
 }
 
+/*
+ * cfgmgr_set_dpfe_active()
+ *	Set DPFE status as active.
+ */
+static inline void cfgmgr_set_dpfe_active(struct cfgmgr_ctx *cmc)
+{
+	cmc->flags |= CFGMGR_FLAG_DPFE_ACTIVE;
+}
+
+/*
+ * cfgmgr_is_dpfe_active()
+ *	Get DPFE active status.
+ */
+static inline bool cfgmgr_is_dpfe_active(struct cfgmgr_ctx *cmc)
+{
+	return (cmc->flags & CFGMGR_FLAG_DPFE_ACTIVE);
+}
+
+/*
+ * cfgmgr_post_route_set_inactive()
+ *	Set post route functionality as active.
+ */
+static inline void cfgmgr_post_route_set_inactive(struct cfgmgr_ctx *cmc)
+{
+	cmc->flags &= ~CFGMGR_FLAG_POST_ROUTE_ENABLED;
+}
+
+/*
+ * cfgmgr_post_route_set_active()
+ *	Set post route functionality as active.
+ */
+static inline void cfgmgr_post_route_set_active(struct cfgmgr_ctx *cmc)
+{
+	cmc->flags |= CFGMGR_FLAG_POST_ROUTE_ENABLED;
+}
+
+/*
+ * cfgmgr_post_route_is_active()
+ *	Get post route enabled status.
+ */
+static inline bool cfgmgr_post_route_is_active(struct cfgmgr_ctx *cmc)
+{
+	return (cmc->flags & CFGMGR_FLAG_POST_ROUTE_ENABLED);
+}
+
 extern uint16_t cfgmgr_base_cmn_msg_get_msg_len(struct cfgmgr_cmn_msg *cmn);
 extern uint32_t cfgmgr_base_cmn_msg_get_msg_type(struct cfgmgr_cmn_msg *cmn);
 
@@ -185,6 +257,9 @@ extern void cfgmgr_ecm_init(struct cfgmgr_ctx *cmc, uint32_t ifnum);
 
 extern void cfgmgr_wlan_deinit(struct cfgmgr_ctx *cmc);
 extern void cfgmgr_wlan_init(struct cfgmgr_ctx *cmc, uint32_t ifnum);
+
+extern void cfgmgr_core_deinit(struct cfgmgr_ctx *cmc);
+extern void cfgmgr_core_init(struct cfgmgr_ctx *cmc);
 
 extern struct cfgmgr_cmn_msg *cfgmgr_base_get_msg(struct cfgmgr_ctx *cmc, struct genl_family *family, struct genl_info *info);
 extern void cfgmgr_msgdump(void *buf, int len, int nl_hdr_print, bool enable);

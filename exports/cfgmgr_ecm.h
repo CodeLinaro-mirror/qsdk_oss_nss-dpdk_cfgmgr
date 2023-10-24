@@ -75,4 +75,6 @@ struct cfgmgr_ecm_msg {
         } msg;
 } __attribute__ ((aligned(sizeof(void*))));
 
+int32_t cfgmgr_core_get_ifnum_by_netdev(struct net_device *netdev);
+
 #endif /* _CFGMGR_ECM_H_ */

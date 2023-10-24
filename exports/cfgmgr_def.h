@@ -39,7 +39,7 @@ typedef uint32_t dpdk_ptr_t;
  *	Config Manager return status
  */
 typedef enum cfgmgr_status {
-	CFGMGR_STATUS_SUCCESS = 0,			/* Return success */
+	CFGMGR_STATUS_SUCCESS = 0,		/* Return success */
 	CFGMGR_STATUS_ERROR,			/* Return success */
 } cfgmgr_status_t;
 

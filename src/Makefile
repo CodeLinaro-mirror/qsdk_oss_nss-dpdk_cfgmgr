@@ -10,6 +10,7 @@ qca-nss-dpdk-cfgmgr-objs += cfgmgr_k2u.o
 qca-nss-dpdk-cfgmgr-objs += cfgmgr_test.o
 qca-nss-dpdk-cfgmgr-objs += cfgmgr_ecm.o
 qca-nss-dpdk-cfgmgr-objs += cfgmgr_wlan.o
+qca-nss-dpdk-cfgmgr-objs += cfgmgr_core.o
 
 ccflags-y += -DCFGMGR_DEBUG_LEVEL=4
 

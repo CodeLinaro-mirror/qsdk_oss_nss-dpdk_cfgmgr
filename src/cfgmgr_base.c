@@ -239,30 +239,11 @@ static const struct genl_multicast_group cfgmgr_base_nl_mcgrp[] = {
  * Default ops are changed later based on the subsystem.
  */
 static struct genl_ops cfgmgr_base_rx_nl_ops[] = {
-	{
-		.cmd = CFGMGR_INTERFACE_CONFIG,
-		.doit = cfgmgr_base_ops_default,
-	},
-
-	{
-		.cmd = CFGMGR_INTERFACE_ECM,
-		.doit = cfgmgr_base_ops_default,
-	},
-
-	{
-		.cmd = CFGMGR_INTERFACE_WLAN,
-		.doit = cfgmgr_base_ops_default,
-	},
-
-	{
-		.cmd = CFGMGR_INTERFACE_TUNNEL,
-		.doit = cfgmgr_base_ops_default,
-	},
-
-	{
-		.cmd = CFGMGR_INTERFACE_TEST,
-		.doit = cfgmgr_base_ops_default,
-	},
+	{ .cmd = CFGMGR_INTERFACE_CORE, .doit = cfgmgr_base_ops_default, },
+	{ .cmd = CFGMGR_INTERFACE_ECM, .doit = cfgmgr_base_ops_default, },
+	{ .cmd = CFGMGR_INTERFACE_WLAN, .doit = cfgmgr_base_ops_default, },
+	{ .cmd = CFGMGR_INTERFACE_TUNNEL, .doit = cfgmgr_base_ops_default, },
+	{ .cmd = CFGMGR_INTERFACE_TEST, .doit = cfgmgr_base_ops_default, },
 
 };
 
@@ -359,8 +340,10 @@ static int __init cfgmgr_base_init(void)
 	cfgmgr_wlan_init(cmc, CFGMGR_INTERFACE_WLAN);
 
 	/*
-	 *
+	 * Register Config interface.
 	 */
+	cfgmgr_core_init(cmc);
+
 	/*
 	 * Register netlink family
 	 */
