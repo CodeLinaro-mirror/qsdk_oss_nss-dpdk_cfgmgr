@@ -57,6 +57,7 @@ struct dpdk_core_dpfe_setup {
 struct dpdk_core_intf_init_msg {
 	uint8_t port;
 	uint32_t ifnum;
+	char if_name[16];	// KNI device name size.
 };
 
 /*

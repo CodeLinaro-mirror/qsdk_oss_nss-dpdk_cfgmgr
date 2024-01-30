@@ -21,7 +21,7 @@
  * cfgmgr_core_interface_add()
  *	Add new interface in
  */
-static inline void cfgmgr_core_interface_add(uint8_t port_num, uint32_t ifnum)
+static inline void cfgmgr_core_interface_add(uint8_t port_num, uint32_t ifnum, const char *if_name)
 {
 	struct cfgmgr_ctx *cmc = cfgmgr_base_get_ctx();
 	struct cfgmgr_interface_data *intf_data;
@@ -30,32 +30,7 @@ static inline void cfgmgr_core_interface_add(uint8_t port_num, uint32_t ifnum)
 	/*
 	 * Get the netdevice from the netdevice registration from the port number
 	 */
-	switch (port_num) {
-		case 0:
-			netdev = dev_get_by_name(&init_net, "vEth0");
-			break;
-
-		case 1:
-			netdev = dev_get_by_name(&init_net, "vEth1");
-			break;
-
-		case 2:
-			netdev = dev_get_by_name(&init_net, "vEth2");
-			break;
-
-		case 3:
-			netdev = dev_get_by_name(&init_net, "vEth3");
-			break;
-
-		case 4:
-			netdev = dev_get_by_name(&init_net, "vEth4");
-			break;
-
-		case 5:
-			netdev = dev_get_by_name(&init_net, "vEth5");
-			break;
-	}
-
+	netdev = dev_get_by_name(&init_net, if_name);
 	if (!netdev) {
 		cfgmgr_error("%px: No netdevice for the port %d", cmc, port_num);
 		return;
@@ -63,10 +38,7 @@ static inline void cfgmgr_core_interface_add(uint8_t port_num, uint32_t ifnum)
 
 	intf_data = &cmc->intf_data[port_num];
 	intf_data->port = port_num;
-
-	// Change this number to port number. We are temporarily using the interface number.
-	// intf_data->interface_num = ifnum;
-	intf_data->interface_num = port_num;
+	intf_data->interface_num = ifnum;
 	intf_data->netdev = netdev;
 
 	cfgmgr_info("%px: Adding interface map for interface %u, netdev %px", cmc, intf_data->interface_num, intf_data->netdev);
@@ -572,7 +544,7 @@ static int cfgmgr_core_doit_handler(struct sk_buff *skb,
 		case DPDK_CORE_MSG_TYPE_INTERFACE_INIT:
 		{
 			core_msg = (struct dpdk_core_msg *)cmn;
-			cfgmgr_core_interface_add(core_msg->msg.intf_msg.port, core_msg->msg.intf_msg.ifnum);
+			cfgmgr_core_interface_add(core_msg->msg.intf_msg.port, core_msg->msg.intf_msg.ifnum, core_msg->msg.intf_msg.if_name);
 			break;
 		}
 
